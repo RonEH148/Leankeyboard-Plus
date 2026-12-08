@@ -50,7 +50,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 public final class KeyUpdater {
     public static final int REQUEST_LUMEN_SOURCE = 4711;
-    private static final String DEFAULT_REPO = "RonEH148/Player";
+    private static final String DEFAULT_REPO = "RonEH148/Leankeyboard-Plus";
     private static final String PREFS = "leankey_plus_update";
     private static final String KEY_REPO = "repo";
     private static final String KEY_TOKEN = "token";
@@ -80,7 +80,8 @@ public final class KeyUpdater {
 
     public static String repo(Context c) {
         String r = prefs(c).getString(KEY_REPO, "");
-        return r == null || r.trim().isEmpty() ? DEFAULT_REPO : r.trim();
+        if (r == null || r.trim().isEmpty() || r.trim().matches("(?i)RonEH148/(Player|Gamma-Player|Lumen-Browser|Wisp-Browser)")) return DEFAULT_REPO; //releases moved to this app's own repository
+        return r.trim();
     }
 
     private static String token(Context c) {

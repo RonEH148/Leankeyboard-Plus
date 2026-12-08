@@ -1,15 +1,12 @@
-# LeanKeyboard Plus – on-screen keyboard for Android TV
+# LeanKeyboard Plus
 
-LeanKeyboard Plus is my modified build of [LeanKeyboard](https://github.com/yuliskov/LeanKeyboard) by Yurii Liskov, a keyboard designed for TV remotes.
+On-screen keyboard for Android TV, based on [LeanKeyKeyboard](https://github.com/yuliskov/LeanKeyKeyboard), with its own update channel.
 
-- **Installs next to the original:** own app ID (`com.liskovsoft.leankeyboard.plus`), so it doesn't replace an installed LeanKeyboard
-- **Own update channel:** *Check for updates* in the keyboard's settings installs new builds from my releases
+## Download
+The newest APK is on the **[Releases page](https://github.com/RonEH148/Leankeyboard-Plus/releases/latest)**.
+The keyboard can also update itself: **keyboard settings → Check for updates**.
 
-**Download:** latest APK on the [Releases page](https://github.com/RonEH148/Player/releases?q=leankey&expanded=true).
+The folder `leankeykeyboard/` holds only the files changed from LeanKeyKeyboard (commit `abe39bd`); the build copies them over the original source.
 
-## Build
-This repository contains the keyboard module (`src/`, `build.gradle`). APKs are built with **GitHub Actions** in my build repository [RonEH148/Player](https://github.com/RonEH148/Player).
-Release signing reads `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` from the environment. No keys are stored in this repository.
-
-## Licence
-Based on LeanKeyboard © Yurii Liskov – see the [original project](https://github.com/yuliskov/LeanKeyboard) for its licence. Personal, non-commercial modification.
+## How it's built
+The APK is built and signed with GitHub Actions in [Gamma-Player](https://github.com/RonEH148/Gamma-Player) (where the signing key is stored) and published here as a release. This repository holds the current source code of the app.

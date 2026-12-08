@@ -30,13 +30,10 @@ android {
     }
     signingConfigs {
         lkplus {
-            // Release key and passwords come from environment variables; none are stored here.
-            if (System.getenv("KEYSTORE_PATH")) {
-                storeFile file(System.getenv("KEYSTORE_PATH"))
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
-            }
+            storeFile rootProject.file("lkplus.keystore")
+            storePassword "set-by-ci"
+            keyAlias "lkplus"
+            keyPassword "set-by-ci"
         }
     }
     buildTypes {
