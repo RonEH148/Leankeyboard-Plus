@@ -1,0 +1,76 @@
+name: Build LeanKeyboard Plus
+
+on:
+  push:
+    branches: [main, master]
+    paths: ['leankeykeyboard/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get LeanKeyboard source and apply LeanKey Plus changes
+        run: |
+          git clone -q https://github.com/yuliskov/LeanKeyKeyboard.git lk
+          git -C lk checkout -q abe39bd25889ea9006402273b36db9bdf38c05e4
+          cp -r leankeykeyboard/. lk/leankeykeyboard/
+
+      - name: Signing key (repository secrets SIGNING_KEYSTORE_B64 and SIGNING_PASSWORD)
+        env:
+          KS_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::Add the secrets SIGNING_KEYSTORE_B64 and SIGNING_PASSWORD to this repository (same values as in Gamma-Player), so updates install over the current app."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 --decode > lk/lkplus.keystore
+          sed -i -E "s/storePassword \"[^\"]*\"/storePassword \"$SIGNING_PASSWORD\"/; s/keyPassword \"[^\"]*\"/keyPassword \"$SIGNING_PASSWORD\"/; s/keyAlias \"[^\"]*\"/keyAlias \"release\"/" lk/leankeykeyboard/build.gradle
+
+      - name: Version number (above the old builds, so every build is an update)
+        id: ver
+        run: |
+          VC=$((1100 + ${{ github.run_number }}))
+          sed -i -E "s/versionCode [0-9]+/versionCode $VC/" lk/leankeykeyboard/build.gradle
+          echo "vc=$VC" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build
+        run: |
+          cd lk
+          chmod +x gradlew
+          ./gradlew :leankeykeyboard:assembleOriginRelease --stacktrace
+          mkdir -p ../out
+          cp $(find leankeykeyboard/build/outputs/apk -name "*origin*.apk" | head -1) ../out/LeanKeyboard-Plus-${{ steps.ver.outputs.vc }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeanKeyboard-Plus
+          path: out/*.apk
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: leankey-v${{ steps.ver.outputs.vc }}
+          name: LeanKeyboard Plus build ${{ steps.ver.outputs.vc }}
+          body: |
+            New: full clipboard manager. Press the clipboard key (or the 📋 Clipboard chip) to open it in place of the keys.
+            - Keeps 200 clips plus up to 100 pinned clips (pinned ones are never pushed out)
+            - Tabs: All, Pinned, Typed
+            - OK pastes, hold OK or Menu: paste, pin/unpin, copy to clipboard, delete
+            - "Keep open" lets you paste several clips in a row; Clear history keeps pinned clips
+
+            Install LeanKeyboard-Plus-${{ steps.ver.outputs.vc }}.apk, or use Check for updates in the keyboard settings.
+          files: out/*.apk
+          make_latest: true

@@ -23,7 +23,7 @@ android {
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 206
-        versionName "6.1.35-plus-v5"
+        versionName "6.1.35-plus-v6"
 
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
 

@@ -86,22 +86,36 @@ public class LeanbackImeService extends KeyMapperImeService {
         }
     }
 
-    /** LeanKey Plus: clipboard key shows the clipboard history in the bar (press again to close). */
+    /** LeanKey Plus: full clipboard manager in place of the keys (clipboard key or the 📋 chip). */
+    private ClipboardPanel mClipPanel;
+
     public boolean showClipboard() {
-        if (mKeyboardController == null || !mKeyboardController.areSuggestionsEnabled()) return false;   // bar off: old paste
-        StripExtras.clipMode = !StripExtras.clipMode;
-        if (StripExtras.clipMode && ClipHistory.primaryClip(this) == null && ClipHistory.clips(this).isEmpty()) {
-            StripExtras.clipMode = false;
-            android.widget.Toast.makeText(this, "Clipboard is empty", android.widget.Toast.LENGTH_SHORT).show();
+        if (!(mInputView instanceof android.widget.RelativeLayout)) return false;   // fallback: old paste
+        android.widget.RelativeLayout root = (android.widget.RelativeLayout) mInputView;
+        if (mClipPanel != null && mClipPanel.isOpen()) {
+            mClipPanel.close();
             return true;
         }
+        if (mClipPanel == null || mClipPanel.getRoot() != root) mClipPanel = new ClipboardPanel(this, root);
         mHandler.removeMessages(MSG_SUGGESTIONS_CLEAR);
-        mSuggestionsFactory.refreshExtras();
-        mKeyboardController.updateSuggestions(mSuggestionsFactory.getSuggestions());
-        if (StripExtras.clipMode) {
-            android.widget.Toast.makeText(this, "Clipboard: press ▲ to pick", android.widget.Toast.LENGTH_SHORT).show();
-        }
+        mClipPanel.open();
         return true;
+    }
+
+    private boolean clipPanelOpen() {
+        return mClipPanel != null && mClipPanel.isOpen();
+    }
+
+    private void closeClipPanel() {
+        if (clipPanelOpen()) mClipPanel.close();
+    }
+
+    /** Called by the panel after it has closed: show the chips again with the new history. */
+    void onClipboardPanelClosed() {
+        if (mKeyboardController != null && mKeyboardController.areSuggestionsEnabled()) {
+            mSuggestionsFactory.refreshExtras();
+            mKeyboardController.updateSuggestions(mSuggestionsFactory.getSuggestions());
+        }
     }
 
     private void setupDensity() {
@@ -135,6 +149,10 @@ public class LeanbackImeService extends KeyMapperImeService {
     private void handleTextEntry(final int type, final int keyCode, final CharSequence text) {
         final InputConnection connection = getCurrentInputConnection();
         // LeanKey Plus: edit / clipboard / history chips are handled here and never submit the field
+        if (type == InputListener.ENTRY_TYPE_SUGGESTION && StripExtras.isOpenPanel(text)) {
+            showClipboard();
+            return;
+        }
         if (connection != null && type == InputListener.ENTRY_TYPE_SUGGESTION && StripExtras.handle(this, connection, text)) {
             if (mKeyboardController.areSuggestionsEnabled()) {
                 mSuggestionsFactory.refreshExtras();
@@ -146,7 +164,6 @@ public class LeanbackImeService extends KeyMapperImeService {
             boolean updateSuggestions;
             switch (type) {
                 case InputListener.ENTRY_TYPE_STRING:
-                    StripExtras.clipMode = false;
                     clearSuggestionsDelayed();
                     if (mEnterSpaceBeforeCommitting && mKeyboardController.enableAutoEnterSpace()) {
                         if (LeanbackUtils.isAlphabet(keyCode)) {
@@ -327,6 +344,7 @@ public class LeanbackImeService extends KeyMapperImeService {
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         sInputViewShown = false;
+        closeClipPanel();
         sendBroadcast(new Intent(IME_CLOSE));
         mSuggestionsFactory.clearSuggestions();
 
@@ -362,6 +380,11 @@ public class LeanbackImeService extends KeyMapperImeService {
         //event = mapEscToBack(event);
         //keyCode = mapEscToBack(keyCode);
 
+        // LeanKey Plus: the clipboard panel takes all keys while it's open
+        if (isInputViewShown() && clipPanelOpen() && mClipPanel.onKeyDown(keyCode, event)) {
+            return true;
+        }
+
         // Hide keyboard on ESC key: https://github.com/yuliskov/SmartYouTubeTV/issues/142
         if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
             hideIme();
@@ -377,6 +400,10 @@ public class LeanbackImeService extends KeyMapperImeService {
         //// Hide keyboard on ESC key: https://github.com/yuliskov/SmartYouTubeTV/issues/142
         //event = mapEscToBack(event);
         //keyCode = mapEscToBack(keyCode);
+
+        if (isInputViewShown() && clipPanelOpen() && mClipPanel.onKeyUp(keyCode, event)) {
+            return true;
+        }
 
         return isInputViewShown() && mKeyboardController.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event);
     }
@@ -425,7 +452,7 @@ public class LeanbackImeService extends KeyMapperImeService {
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         sInputViewShown = true;
-        StripExtras.clipMode = false;
+        closeClipPanel();
 
         mKeyboardController.onStartInputView();
         sendBroadcast(new Intent(IME_OPEN));

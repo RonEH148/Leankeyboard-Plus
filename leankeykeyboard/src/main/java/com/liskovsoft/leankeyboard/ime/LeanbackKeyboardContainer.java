@@ -1247,7 +1247,7 @@ public class LeanbackKeyboardContainer {
     }
 
     public void onClipboardClick(InputListener listener) {
-        if (mContext.showClipboard()) return;   // LeanKey Plus: clipboard history in the bar
+        if (mContext.showClipboard()) return;   // LeanKey Plus: clipboard manager panel
         ClipboardManager clipBoard = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
 
         if (clipBoard != null) {

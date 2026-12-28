@@ -8,5 +8,13 @@ The keyboard can also update itself: **keyboard settings → Check for updates**
 
 The folder `leankeykeyboard/` holds only the files changed from LeanKeyKeyboard (commit `abe39bd`); the build copies them over the original source.
 
+## Clipboard manager
+Press the clipboard key (or the **📋 Clipboard** chip in the bar) and the keys turn into a clipboard manager:
+- 200 clips plus up to 100 pinned clips; pinned clips are never pushed out
+- Tabs: **All**, **Pinned**, **Typed** (texts you confirmed with Go/Search)
+- **OK** pastes · **hold OK** or **Menu**: paste, paste and keep open, pin/unpin, copy to clipboard, delete · **Back** closes
+- **Keep open** to paste several clips in a row; **Clear history** keeps pinned clips
+- Everything copied anywhere on the TV is added automatically. Nothing leaves the device.
+
 ## How it's built
-The APK is built and signed with GitHub Actions in [Gamma-Player](https://github.com/RonEH148/Gamma-Player) (where the signing key is stored) and published here as a release. This repository holds the current source code of the app.
+Every change in `leankeykeyboard/` is built, signed and released by this repository's own GitHub Actions workflow (`.github/workflows/build.yml`). It needs the repository secrets `SIGNING_KEYSTORE_B64` and `SIGNING_PASSWORD`.

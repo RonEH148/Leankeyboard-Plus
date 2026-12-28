@@ -18,8 +18,9 @@ import java.util.Map;
  * LeanKey Plus: the extra chips in the suggestion bar above the keys.
  *
  *   [◀ Select] [Select ▶] [Select all] [Copy] [Cut] [Clear]   editing (when the field has text)
+ *   [📋 Clipboard · N]                                         opens the full clipboard manager
  *   🕘 …                                                       things you typed before that match
- *   📋 …                                                       clipboard history (newest first)
+ *   📋 …                                                       the newest clips (pinned first)
  *   [Forget history]
  *
  * Choosing a 📋 or 🕘 chip inserts it at the cursor (replacing selected text) without submitting,
@@ -33,13 +34,10 @@ public final class StripExtras {
     static final String CUT = "[Cut]";
     static final String CLEAR = "[Clear]";
     static final String FORGET = "[Forget history]";
-    static final String CLOSE = "[✕ Close clipboard]";
-
-    /** Clipboard key was pressed: the bar shows the whole clipboard history only. */
-    static boolean clipMode;
+    private static final String OPEN_PANEL = "[📋 Clipboard";
     private static final String CLIP = "📋 ";
     private static final String TYPED = "🕘 ";
-    private static final int SHOW_CLIPS = 15;
+    private static final int SHOW_CLIPS = 6;
     private static final int SHOW_TYPED = 8;
     private static final int LABEL_MAX = 48;
 
@@ -52,14 +50,6 @@ public final class StripExtras {
     static List<String> build(Context c, InputConnection ic, EditorInfo info) {
         INSERTS.clear();
         List<String> out = new ArrayList<>();
-        if (clipMode) {
-            String primary = ClipHistory.primaryClip(c);
-            if (primary != null) ClipHistory.addClip(c, primary);
-            for (String clip : ClipHistory.clips(c)) addInsert(out, CLIP, clip);
-            out.add(CLOSE);
-            if (!ClipHistory.clips(c).isEmpty()) out.add(FORGET);
-            return out;
-        }
         String text = ic != null ? fullText(ic) : "";
         boolean password = isPassword(info);
 
@@ -74,6 +64,15 @@ public final class StripExtras {
             out.add(CLEAR);
         }
 
+        // the current clipboard may have been set while the keyboard was closed
+        String primary = ClipHistory.primaryClip(c);
+        if (primary != null) ClipHistory.addClip(c, primary);
+        List<String> pins = ClipHistory.pinned(c);
+        List<String> clips = ClipHistory.clips(c);
+        int total = pins.size();
+        for (String s : clips) if (!pins.contains(s)) total++;
+        out.add(OPEN_PANEL + (total > 0 ? " · " + total + "]" : "]"));
+
         if (!password) {
             String q = text.trim().toLowerCase(Locale.ROOT);
             int n = 0;
@@ -87,17 +86,25 @@ public final class StripExtras {
             }
         }
 
-        // the current clipboard may have been set while the keyboard was closed
-        String primary = ClipHistory.primaryClip(c);
-        if (primary != null) ClipHistory.addClip(c, primary);
         int n = 0;
-        for (String clip : ClipHistory.clips(c)) {
+        for (String clip : pins) {
             if (n++ >= SHOW_CLIPS) break;
+            addInsert(out, "📌 ", clip);
+        }
+        for (String clip : clips) {
+            if (n >= SHOW_CLIPS) break;
+            if (pins.contains(clip)) continue;
             addInsert(out, CLIP, clip);
+            n++;
         }
 
-        if (!ClipHistory.clips(c).isEmpty() || !ClipHistory.typed(c).isEmpty()) out.add(FORGET);
+        if (!clips.isEmpty() || !ClipHistory.typed(c).isEmpty()) out.add(FORGET);
         return out;
+    }
+
+    /** The chip that opens the clipboard manager. */
+    static boolean isOpenPanel(CharSequence chip) {
+        return chip != null && chip.toString().startsWith(OPEN_PANEL);
     }
 
     /** @return true if the chip was one of ours and has been handled. */
@@ -105,8 +112,6 @@ public final class StripExtras {
         if (chip == null || ic == null) return false;
         String label = chip.toString();
         String insert = INSERTS.get(label);
-        if (insert != null || label.equals(CLOSE)) clipMode = false;
-        if (label.equals(CLOSE)) return true;
         if (insert != null) {
             ic.commitText(insert, 1);                 // replaces the selection, if any
             return true;
@@ -145,9 +150,8 @@ public final class StripExtras {
                 ic.commitText("", 1);
                 return true;
             case FORGET:
-                clipMode = false;
                 ClipHistory.clearAll(c);
-                toast(c, "Clipboard and typing history cleared");
+                toast(c, "Clipboard and typing history cleared (pinned clips kept)");
                 return true;
             default:
                 return false;
