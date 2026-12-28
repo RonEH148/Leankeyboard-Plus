@@ -678,6 +678,11 @@ public class LeanbackKeyboardContainer {
     }
 
     public void updateCyclicFocus(int dir, KeyFocus oldFocus, KeyFocus newFocus) {
+        // LeanKey Plus: Left/Right from a row's end already went to the action button: keep it
+        if ((dir == DIRECTION_LEFT || dir == DIRECTION_RIGHT) && LeanbackUtils.isSubmitButton(newFocus)
+                && !LeanbackUtils.isSubmitButton(oldFocus)) {
+            return;
+        }
         if (oldFocus.equals(newFocus) || LeanbackUtils.isSubmitButton(newFocus)) {
             if (LeanKeyPreferences.instance(mContext).isCyclicNavigationEnabled()) {
                 if (dir == DIRECTION_RIGHT || dir == DIRECTION_LEFT) {
@@ -743,6 +748,23 @@ public class LeanbackKeyboardContainer {
                     centerX = mX;
                 }
 
+                // LeanKey Plus: from the first or last key of ANY row, Left/Right goes straight to the
+                // action button (Search/Go/Done), so it's one press away from every row.
+                if (direction == DIRECTION_LEFT || direction == DIRECTION_RIGHT) {
+                    boolean leftDir = direction == DIRECTION_LEFT;
+                    float probeX = leftDir ? startFocus.rect.left - centerDelta : startFocus.rect.right + centerDelta;
+                    offsetRect(mRect, mMainKeyboardView);
+                    int probe = mMainKeyboardView.getNearestIndex(probeX - mRect.left, centerY - mRect.top);
+                    boolean edge = probe == startFocus.index
+                            || (key.edgeFlags & (leftDir ? Keyboard.EDGE_LEFT : Keyboard.EDGE_RIGHT)) != 0;
+                    if (edge && startFocus.code != LeanbackKeyboardView.ASCII_SPACE) {
+                        mY = centerY;   // Left/Right from the button comes back to this row
+                        offsetRect(mRect, mActionButtonView);
+                        configureFocus(nextFocus, mRect, 0, KeyFocus.TYPE_ACTION);
+                        return true;
+                    }
+                }
+
                 if ((direction & DIRECTION_LEFT) != 0) {
                     if ((key.edgeFlags & Keyboard.EDGE_LEFT) == 0) {
                         centerX = (float) startFocus.rect.left - centerDelta;
@@ -774,6 +796,11 @@ public class LeanbackKeyboardContainer {
                 offsetRect(mRect, mMainKeyboardView);
                 if ((direction & DIRECTION_LEFT) != 0) {
                     return getBestFocus((float) mRect.right, null, nextFocus);
+                }
+
+                // LeanKey Plus: Right from the button wraps to the first key of the same row
+                if ((direction & DIRECTION_RIGHT) != 0) {
+                    return getBestFocus((float) mRect.left + 1, null, nextFocus);
                 }
 
                 if ((direction & DIRECTION_UP) != 0) {

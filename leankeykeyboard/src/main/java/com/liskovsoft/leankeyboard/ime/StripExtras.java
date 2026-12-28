@@ -18,7 +18,6 @@ import java.util.Map;
  * LeanKey Plus: the extra chips in the suggestion bar above the keys.
  *
  *   [◀ Select] [Select ▶] [Select all] [Copy] [Cut] [Clear]   editing (when the field has text)
- *   [📋 Clipboard · N]                                         opens the full clipboard manager
  *   🕘 …                                                       things you typed before that match
  *   📋 …                                                       the newest clips (pinned first)
  *   [Forget history]
@@ -69,9 +68,6 @@ public final class StripExtras {
         if (primary != null) ClipHistory.addClip(c, primary);
         List<String> pins = ClipHistory.pinned(c);
         List<String> clips = ClipHistory.clips(c);
-        int total = pins.size();
-        for (String s : clips) if (!pins.contains(s)) total++;
-        out.add(OPEN_PANEL + (total > 0 ? " · " + total + "]" : "]"));
 
         if (!password) {
             String q = text.trim().toLowerCase(Locale.ROOT);
@@ -79,7 +75,6 @@ public final class StripExtras {
             for (String t : ClipHistory.typed(c)) {
                 if (n >= SHOW_TYPED) break;
                 if (t.equals(text)) continue;
-                if (pins.contains(t) || clips.contains(t)) continue;   // already shown as a clip chip
                 if (q.isEmpty() || t.toLowerCase(Locale.ROOT).contains(q)) {
                     addInsert(out, TYPED, t);
                     n++;
