@@ -23,14 +23,17 @@ jobs:
           cp -r leankeykeyboard/. lk/leankeykeyboard/
 
       - name: Signing key (repository secrets SIGNING_KEYSTORE_B64 and SIGNING_PASSWORD)
+        id: sign
         env:
           KS_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           if [ -z "$KS_B64" ] || [ -z "$SIGNING_PASSWORD" ]; then
-            echo "::error::Add the secrets SIGNING_KEYSTORE_B64 and SIGNING_PASSWORD to this repository (same values as in Gamma-Player), so updates install over the current app."
-            exit 1
+            echo "::warning::Secrets SIGNING_KEYSTORE_B64 / SIGNING_PASSWORD missing: only a test build, no release. Add them (same values as in Gamma-Player) so updates install over the current app."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "$KS_B64" | base64 --decode > lk/lkplus.keystore
           sed -i -E "s/storePassword \"[^\"]*\"/storePassword \"$SIGNING_PASSWORD\"/; s/keyPassword \"[^\"]*\"/keyPassword \"$SIGNING_PASSWORD\"/; s/keyAlias \"[^\"]*\"/keyAlias \"release\"/" lk/leankeykeyboard/build.gradle
 
@@ -50,7 +53,11 @@ jobs:
         run: |
           cd lk
           chmod +x gradlew
-          ./gradlew :leankeykeyboard:assembleOriginRelease --stacktrace
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            ./gradlew :leankeykeyboard:assembleOriginRelease --stacktrace
+          else
+            ./gradlew :leankeykeyboard:assembleOriginDebug --stacktrace
+          fi
           mkdir -p ../out
           cp $(find leankeykeyboard/build/outputs/apk -name "*origin*.apk" | head -1) ../out/LeanKeyboard-Plus-${{ steps.ver.outputs.vc }}.apk
 
@@ -60,6 +67,7 @@ jobs:
           path: out/*.apk
 
       - name: Release
+        if: steps.sign.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: leankey-v${{ steps.ver.outputs.vc }}
