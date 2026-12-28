@@ -79,6 +79,7 @@ public final class StripExtras {
             for (String t : ClipHistory.typed(c)) {
                 if (n >= SHOW_TYPED) break;
                 if (t.equals(text)) continue;
+                if (pins.contains(t) || clips.contains(t)) continue;   // already shown as a clip chip
                 if (q.isEmpty() || t.toLowerCase(Locale.ROOT).contains(q)) {
                     addInsert(out, TYPED, t);
                     n++;
