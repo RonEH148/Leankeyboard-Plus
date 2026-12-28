@@ -110,7 +110,7 @@ public final class LeanKeyPreferences {
     }
 
     public boolean isCyclicNavigationEnabled() {
-        return mPrefs.getBoolean(CYCLIC_NAVIGATION_ENABLED, true)   // LeanKey Plus: wrap-around on by default;
+        return mPrefs.getBoolean(CYCLIC_NAVIGATION_ENABLED, true); // LeanKey Plus: wrap-around on by default
     }
 
     public boolean getAutodetectLayout() {
