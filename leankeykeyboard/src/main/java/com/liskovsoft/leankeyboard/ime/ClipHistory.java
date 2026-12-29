@@ -22,7 +22,10 @@ public final class ClipHistory {
     static final int MAX_CLIPS = 200;
     static final int MAX_PINNED = 100;
     static final int MAX_TYPED = 50;
-    private static final int MAX_LEN = 8000;
+    /** Longest single clip kept (logs can be long). */
+    private static final int MAX_LEN = 300_000;
+    /** Total size of the history; the oldest clips go first when it's exceeded. */
+    private static final int MAX_TOTAL = 1_500_000;
 
     private ClipHistory() {}
 
@@ -115,6 +118,9 @@ public final class ClipHistory {
         list.remove(s);
         list.add(0, s);
         while (list.size() > max) list.remove(list.size() - 1);
+        int total = 0;
+        for (String t : list) total += t.length();
+        while (total > MAX_TOTAL && list.size() > 1) total -= list.remove(list.size() - 1).length();
         save(c, key, list);
     }
 

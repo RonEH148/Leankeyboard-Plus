@@ -206,9 +206,9 @@ public final class ClipboardPanel {
             card.setEllipsize(TextUtils.TruncateAt.END);
             card.setGravity(Gravity.START | Gravity.TOP);
             card.setPadding(dp(12), dp(8), dp(12), dp(8));
-            String oneLine = text.replace('\n', ' ').trim();
-            if (oneLine.length() > 300) oneLine = oneLine.substring(0, 300);
-            card.setText((pinned ? "📌 " : "") + oneLine);
+            String oneLine = (text.length() > 400 ? text.substring(0, 400) : text).replace('\n', ' ').trim();
+            String size = text.length() > 400 ? "[" + String.format(java.util.Locale.US, "%,d", text.length()) + " chars] " : "";
+            card.setText((pinned ? "📌 " : "") + size + oneLine);
             card.setOnClickListener(v -> {           // touch / mouse
                 mInHeader = false;
                 mSel = index;
